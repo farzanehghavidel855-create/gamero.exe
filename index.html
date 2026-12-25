@@ -161,7 +161,7 @@ function update(dt,now){
   var v=((keys[38]?6:0)-(keys[40]?4:0))*dt;
   move(p,-Math.sin(a)*v,-Math.cos(a)*v);p.y=1.8+(v?Math.sin(now/90)*0.06:0);
   cool-=dt;flash.visible=cool>0.17;
-  if(keys[32]&&cool<=0){cool=0.22;var best=null,bd=60;
+  if(keys[32]&&cool<=0){cool=0.22;shotSound();var best=null,bd=60;
     units.forEach(function(u){if(!u.bot)return;var dx=u.position.x-p.x,dz=u.position.z-p.z,d=Math.sqrt(dx*dx+dz*dz),
       da=Math.atan2(-dx,-dz)-a;da=Math.atan2(Math.sin(da),Math.cos(da));
       if(Math.abs(da)<0.7/d+0.02&&d<bd&&see(p,u.position)){best=u;bd=d;}});
@@ -223,7 +223,28 @@ for(var n2=0;n2<8;n2++){var d=new T.Group();scene.add(d);
   drones.forEach(function(d,i){var a=now/9000+i*0.8,r=14+i*4;d.position.set(Math.cos(a)*r,13+i%3*4,Math.sin(a)*r);d.rotation.y=-a;});
   flags.forEach(function(f,i){f.rotation.y=Math.sin(now/300+i)*0.3;});
   requestAnimationFrame(fly);})();
-var WIN=7;
+var WIN=7,ac=null,noise;
+function burst(dur,freq,vol,delay){var t=ac.currentTime+(delay||0),src=ac.createBufferSource(),f=ac.createBiquadFilter(),v=ac.createGain();
+  src.buffer=noise;f.type='lowpass';f.frequency.value=freq;v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  src.connect(f);f.connect(v);v.connect(ac.destination);src.start(t,R());src.stop(t+dur);}
+function shotSound(){if(!ac)return;burst(0.15,3500,0.6);burst(0.3,400,0.7);}
+function sound(){
+  if(ac){ac.resume();return;}
+  var A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();
+  noise=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate);var d=noise.getChannelData(0);
+  for(var i=0;i<d.length;i++)d[i]=R()*2-1;
+  /* باد، دود و آتش */
+  var src=ac.createBufferSource(),f=ac.createBiquadFilter(),v=ac.createGain();src.buffer=noise;src.loop=true;
+  f.type='lowpass';f.frequency.value=320;v.gain.value=0.18;src.connect(f);f.connect(v);v.connect(ac.destination);src.start();
+  setInterval(function(){
+    if(document.hidden||hp<=0||score>=WIN)return;
+    var r=R();
+    if(r<0.2){burst(1.8,160,0.8);}                                   /* انفجار دور */
+    else if(r<0.45){for(var i=0;i<6;i++)burst(0.08,1400,0.12,i*0.1);} /* رگبار دور */
+    else burst(0.03,6000,0.05);                                      /* ترق‌تروق آتش */
+  },600);
+}
+addEventListener('keydown',sound);addEventListener('mousedown',sound);
 start();requestAnimationFrame(loop);
 </script>
 
